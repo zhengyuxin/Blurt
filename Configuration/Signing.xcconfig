@@ -1,0 +1,10 @@
+// Code signing for local builds.
+//
+// The repository does not record an Apple Developer team. To sign builds,
+// copy Signing.local.xcconfig.example to Signing.local.xcconfig (git-ignored)
+// and set DEVELOPMENT_TEAM to your own team ID. Without it, build from the
+// command line with CODE_SIGNING_ALLOWED=NO.
+
+DEVELOPMENT_TEAM =
+
+#include? "Signing.local.xcconfig"

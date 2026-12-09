@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+
+REAL_GIT = "/usr/bin/git"
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def working_directory(arguments):
+    directory = Path.cwd()
+    index = 0
+    while index < len(arguments):
+        argument = arguments[index]
+        if argument == "--git-dir" or argument.startswith("--git-dir="):
+            return None
+        if argument == "-C":
+            if index + 1 >= len(arguments):
+                return None
+            directory = directory / arguments[index + 1]
+            index += 2
+        elif argument.startswith("-C"):
+            directory = directory / argument[2:]
+            index += 1
+        elif argument in ("-c", "--config-env"):
+            index += 2
+        elif argument.startswith("-"):
+            index += 1
+        else:
+            break
+    return directory.resolve()
+
+
+def is_dependency_cache(directory):
+    if directory is None:
+        return False
+    explicit = os.environ.get("BLURT_SWIFTPM_REPOSITORY_DIRECTORY")
+    if explicit and Path(explicit).is_absolute() and directory.parent == Path(explicit).resolve():
+        return True
+    if not directory.is_relative_to(ROOT):
+        return False
+    parts = directory.relative_to(ROOT).parts
+    return (
+        len(parts) == 5 and parts[:4] == ("Packages", "BlurtCore", ".build", "repositories")
+        or len(parts) == 4 and parts[0] == "build" and parts[2] == "repositories"
+        or len(parts) == 5 and parts[0] == "build" and parts[2:4] == ("SourcePackages", "repositories")
+    )
+
+
+arguments = sys.argv[1:]
+directory = working_directory(arguments)
+if "GIT_DIR" not in os.environ and is_dependency_cache(directory):
+    # Older SwiftPM discovers bare caches implicitly; retain Git's guard by naming only this cache.
+    result = subprocess.run(
+        [REAL_GIT, f"--git-dir={directory}", "rev-parse", "--is-bare-repository"],
+        capture_output=True, text=True,
+    )
+    if result.returncode == 0 and result.stdout.strip() == "true":
+        arguments = [f"--git-dir={directory}", *arguments]
+os.execv(REAL_GIT, [REAL_GIT, *arguments])

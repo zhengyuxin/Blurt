@@ -1,0 +1,643 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		F050C01C0DC647669E910E03 /* BlurtCore in Frameworks */ = {isa = PBXBuildFile; productRef = F050C01C0DC647669E910E04 /* BlurtCore */; };
+		F050C01C0DC647669E910E06 /* BlurtSpeech in Frameworks */ = {isa = PBXBuildFile; productRef = F050C01C0DC647669E910E07 /* BlurtSpeech */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		2B22624E30500270002747C8 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2B2262363050026D002747C8 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 2B22623D3050026D002747C8;
+			remoteInfo = Blurt;
+		};
+		2B22625830500270002747C8 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2B2262363050026D002747C8 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 2B22623D3050026D002747C8;
+			remoteInfo = Blurt;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		2B22623E3050026D002747C8 /* Blurt.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Blurt.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		2B22624D30500270002747C8 /* BlurtTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BlurtTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		2B22625730500270002747C8 /* BlurtUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BlurtUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F050C01C0DC647669E910E01 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		F050C01C0DC647669E910E10 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Signing.xcconfig; path = Configuration/Signing.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		2B2262403050026D002747C8 /* Blurt */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Blurt;
+			sourceTree = "<group>";
+		};
+		2B22625030500270002747C8 /* BlurtTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = BlurtTests;
+			sourceTree = "<group>";
+		};
+		2B22625A30500270002747C8 /* BlurtUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = BlurtUITests;
+			sourceTree = "<group>";
+		};
+		F050C01C0DC647669E910E02 /* docs */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = docs;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		2B22623B3050026D002747C8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F050C01C0DC647669E910E03 /* BlurtCore in Frameworks */,
+				F050C01C0DC647669E910E06 /* BlurtSpeech in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2B22624A30500270002747C8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2B22625430500270002747C8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		2B2262353050026D002747C8 = {
+			isa = PBXGroup;
+			children = (
+				2B2262403050026D002747C8 /* Blurt */,
+				2B22625030500270002747C8 /* BlurtTests */,
+				2B22625A30500270002747C8 /* BlurtUITests */,
+				F050C01C0DC647669E910E02 /* docs */,
+				F050C01C0DC647669E910E01 /* README.md */,
+				F050C01C0DC647669E910E10 /* Signing.xcconfig */,
+				2B22623F3050026D002747C8 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		2B22623F3050026D002747C8 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				2B22623E3050026D002747C8 /* Blurt.app */,
+				2B22624D30500270002747C8 /* BlurtTests.xctest */,
+				2B22625730500270002747C8 /* BlurtUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		2B22623D3050026D002747C8 /* Blurt */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2B22626130500270002747C8 /* Build configuration list for PBXNativeTarget "Blurt" */;
+			buildPhases = (
+				2B22623A3050026D002747C8 /* Sources */,
+				2B22623B3050026D002747C8 /* Frameworks */,
+				2B22623C3050026D002747C8 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				2B2262403050026D002747C8 /* Blurt */,
+			);
+			name = Blurt;
+			packageProductDependencies = (
+				F050C01C0DC647669E910E04 /* BlurtCore */,
+				F050C01C0DC647669E910E07 /* BlurtSpeech */,
+			);
+			productName = Blurt;
+			productReference = 2B22623E3050026D002747C8 /* Blurt.app */;
+			productType = "com.apple.product-type.application";
+		};
+		2B22624C30500270002747C8 /* BlurtTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2B22626430500270002747C8 /* Build configuration list for PBXNativeTarget "BlurtTests" */;
+			buildPhases = (
+				2B22624930500270002747C8 /* Sources */,
+				2B22624A30500270002747C8 /* Frameworks */,
+				2B22624B30500270002747C8 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2B22624F30500270002747C8 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				2B22625030500270002747C8 /* BlurtTests */,
+			);
+			name = BlurtTests;
+			packageProductDependencies = (
+			);
+			productName = BlurtTests;
+			productReference = 2B22624D30500270002747C8 /* BlurtTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		2B22625630500270002747C8 /* BlurtUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2B22626730500270002747C8 /* Build configuration list for PBXNativeTarget "BlurtUITests" */;
+			buildPhases = (
+				2B22625330500270002747C8 /* Sources */,
+				2B22625430500270002747C8 /* Frameworks */,
+				2B22625530500270002747C8 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2B22625930500270002747C8 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				2B22625A30500270002747C8 /* BlurtUITests */,
+			);
+			name = BlurtUITests;
+			packageProductDependencies = (
+			);
+			productName = BlurtUITests;
+			productReference = 2B22625730500270002747C8 /* BlurtUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		2B2262363050026D002747C8 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2660;
+				LastUpgradeCheck = 2660;
+				TargetAttributes = {
+					2B22623D3050026D002747C8 = {
+						CreatedOnToolsVersion = 26.6;
+					};
+					2B22624C30500270002747C8 = {
+						CreatedOnToolsVersion = 26.6;
+						TestTargetID = 2B22623D3050026D002747C8;
+					};
+					2B22625630500270002747C8 = {
+						CreatedOnToolsVersion = 26.6;
+						TestTargetID = 2B22623D3050026D002747C8;
+					};
+				};
+			};
+			buildConfigurationList = 2B2262393050026D002747C8 /* Build configuration list for PBXProject "Blurt" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 2B2262353050026D002747C8;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				F050C01C0DC647669E910E05 /* XCLocalSwiftPackageReference "Packages/BlurtCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 2B22623F3050026D002747C8 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				2B22623D3050026D002747C8 /* Blurt */,
+				2B22624C30500270002747C8 /* BlurtTests */,
+				2B22625630500270002747C8 /* BlurtUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		2B22623C3050026D002747C8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2B22624B30500270002747C8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2B22625530500270002747C8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		2B22623A3050026D002747C8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2B22624930500270002747C8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2B22625330500270002747C8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		2B22624F30500270002747C8 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2B22623D3050026D002747C8 /* Blurt */;
+			targetProxy = 2B22624E30500270002747C8 /* PBXContainerItemProxy */;
+		};
+		2B22625930500270002747C8 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2B22623D3050026D002747C8 /* Blurt */;
+			targetProxy = 2B22625830500270002747C8 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2B22625F30500270002747C8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = F050C01C0DC647669E910E10 /* Signing.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.5;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		2B22626030500270002747C8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = F050C01C0DC647669E910E10 /* Signing.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.5;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		2B22626230500270002747C8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				BLURT_APP_SANDBOX = YES;
+				BLURT_AUDIO_INPUT = YES;
+				BLURT_CODE_SIGN_ENTITLEMENTS = Configuration/Blurt.entitlements;
+				BLURT_DISPLAY_NAME = "Blurt Debug";
+				BLURT_PRODUCT_BUNDLE_IDENTIFIER = sea5star.Blurt.Debug;
+				BLURT_PRODUCT_NAME = "$(TARGET_NAME)";
+				BLURT_USER_SELECTED_FILES = readonly;
+				CODE_SIGN_ENTITLEMENTS = "$(BLURT_CODE_SIGN_ENTITLEMENTS)";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 2;
+				ENABLE_APP_SANDBOX = "$(BLURT_APP_SANDBOX)";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = "$(BLURT_AUDIO_INPUT)";
+				ENABLE_USER_SELECTED_FILES = "$(BLURT_USER_SELECTED_FILES)";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Configuration/Info.plist;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_CFBundleDisplayName = "$(BLURT_DISPLAY_NAME)";
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Blurt uses the microphone for on-device dictation. Recordings are not saved automatically.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BLURT_PRODUCT_BUNDLE_IDENTIFIER)";
+				PRODUCT_MODULE_NAME = Blurt;
+				PRODUCT_NAME = "$(BLURT_PRODUCT_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) $(BLURT_COMPILATION_CONDITIONS)";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		2B22626330500270002747C8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				BLURT_APP_SANDBOX = YES;
+				BLURT_AUDIO_INPUT = YES;
+				BLURT_CODE_SIGN_ENTITLEMENTS = Configuration/Blurt.entitlements;
+				BLURT_DISPLAY_NAME = Blurt;
+				BLURT_PRODUCT_BUNDLE_IDENTIFIER = sea5star.Blurt;
+				BLURT_PRODUCT_NAME = "$(TARGET_NAME)";
+				BLURT_USER_SELECTED_FILES = readonly;
+				CODE_SIGN_ENTITLEMENTS = "$(BLURT_CODE_SIGN_ENTITLEMENTS)";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 2;
+				ENABLE_APP_SANDBOX = "$(BLURT_APP_SANDBOX)";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = "$(BLURT_AUDIO_INPUT)";
+				ENABLE_USER_SELECTED_FILES = "$(BLURT_USER_SELECTED_FILES)";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Configuration/Info.plist;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_CFBundleDisplayName = "$(BLURT_DISPLAY_NAME)";
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Blurt uses the microphone for on-device dictation. Recordings are not saved automatically.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BLURT_PRODUCT_BUNDLE_IDENTIFIER)";
+				PRODUCT_MODULE_NAME = Blurt;
+				PRODUCT_NAME = "$(BLURT_PRODUCT_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) $(BLURT_COMPILATION_CONDITIONS)";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		2B22626530500270002747C8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.5;
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = sea5star.BlurtTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Blurt.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Blurt";
+			};
+			name = Debug;
+		};
+		2B22626630500270002747C8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.5;
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = sea5star.BlurtTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Blurt.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Blurt";
+			};
+			name = Release;
+		};
+		2B22626830500270002747C8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = sea5star.BlurtUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = Blurt;
+			};
+			name = Debug;
+		};
+		2B22626930500270002747C8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = sea5star.BlurtUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = Blurt;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		2B2262393050026D002747C8 /* Build configuration list for PBXProject "Blurt" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2B22625F30500270002747C8 /* Debug */,
+				2B22626030500270002747C8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		2B22626130500270002747C8 /* Build configuration list for PBXNativeTarget "Blurt" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2B22626230500270002747C8 /* Debug */,
+				2B22626330500270002747C8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		2B22626430500270002747C8 /* Build configuration list for PBXNativeTarget "BlurtTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2B22626530500270002747C8 /* Debug */,
+				2B22626630500270002747C8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		2B22626730500270002747C8 /* Build configuration list for PBXNativeTarget "BlurtUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2B22626830500270002747C8 /* Debug */,
+				2B22626930500270002747C8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		F050C01C0DC647669E910E05 /* XCLocalSwiftPackageReference "Packages/BlurtCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/BlurtCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		F050C01C0DC647669E910E04 /* BlurtCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BlurtCore;
+		};
+		F050C01C0DC647669E910E07 /* BlurtSpeech */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BlurtSpeech;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 2B2262363050026D002747C8 /* Project object */;
+}

@@ -1,0 +1,20 @@
+# macOS
+.DS_Store
+
+# Local Xcode state
+xcuserdata/
+*.xcuserstate
+
+# Local build products and test results
+/build/
+/DerivedData/
+*.xcresult/
+.build/
+*.profraw
+
+# Personal signing team (see Configuration/Signing.xcconfig)
+Configuration/Signing.local.xcconfig
+
+# Private patterns checked by scripts/sync-public.sh
+.public-denylist
+.public-exclude

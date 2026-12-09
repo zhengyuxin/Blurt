@@ -1,0 +1,96 @@
+import Foundation
+
+public enum MeetingChunkBoundary: String, Codable, Sendable {
+    case capacity, pause, gap, stop
+}
+
+public struct MeetingAudioChunk: Sendable {
+    public let id = UUID()
+    public let source: MeetingAudioSource
+    public let startSeconds: Double
+    public let samples: [Float]
+    public let utteranceID: UUID
+    public let boundary: MeetingChunkBoundary
+    public var endSeconds: Double { startSeconds + Double(samples.count) / 16_000 }
+}
+
+// Each source keeps at most eight seconds of PCM. No prefix is dropped or duplicated.
+public struct MeetingAudioChunker: Sendable {
+    public static let maximumSamples = 8 * 16_000
+    private let source: MeetingAudioSource
+    private var buffer: [Float] = []
+    private var start: Double?
+    private var expectedNext: Double?
+    private var hasNonQuietAudio = false
+    private var utteranceID = UUID()
+    private var quietSamples = 0
+    private var utteranceSamples = 0
+
+    public init(source: MeetingAudioSource) { self.source = source }
+    public var bufferedSampleCount: Int { buffer.count }
+
+    public mutating func append(_ samples: [Float], at seconds: Double) throws -> [MeetingAudioChunk] {
+        guard seconds.isFinite, seconds >= 0, samples.count <= Self.maximumSamples,
+              samples.allSatisfy(\.isFinite) else { throw Failure.invalidInput }
+        guard !samples.isEmpty else { return [] }
+        var result: [MeetingAudioChunk] = []
+        if let expectedNext, abs(seconds - expectedNext) > 0.5 {
+            if let tail = flush(boundary: .gap) { result.append(tail) }
+        }
+        var offset = 0
+        while offset < samples.count {
+            if start == nil { start = seconds + Double(offset) / 16_000 }
+            let count = min(320 - buffer.count % 320, samples.count - offset)
+            buffer.append(contentsOf: samples[offset..<(offset + count)])
+            utteranceSamples = min(8_000, utteranceSamples + count)
+            offset += count
+            if buffer.count.isMultiple(of: 320) {
+                if isQuietFrame(at: buffer.count - 320) {
+                    quietSamples = min(6_400, quietSamples + 320)
+                } else {
+                    hasNonQuietAudio = true
+                    quietSamples = 0
+                }
+                if hasNonQuietAudio, utteranceSamples >= 8_000, quietSamples >= 6_400,
+                   let paused = flush(boundary: .pause) {
+                    result.append(paused)
+                }
+            }
+            if buffer.count == Self.maximumSamples, let complete = flush(boundary: .capacity) {
+                result.append(complete)
+            }
+        }
+        expectedNext = seconds + Double(samples.count) / 16_000
+        return result
+    }
+
+    private func isQuietFrame(at offset: Int) -> Bool {
+        let energy = buffer[offset..<(offset + 320)].reduce(0.0) { $0 + Double($1) * Double($1) }
+        return energy < 320 * 0.003 * 0.003
+    }
+
+    public mutating func finish() -> MeetingAudioChunk? {
+        flush(boundary: .stop)
+    }
+
+    private mutating func flush(boundary: MeetingChunkBoundary) -> MeetingAudioChunk? {
+        defer {
+            if boundary != .capacity {
+                hasNonQuietAudio = false
+                quietSamples = 0
+                utteranceSamples = 0
+                utteranceID = UUID()
+            }
+        }
+        guard let start, !buffer.isEmpty else { return nil }
+        let chunk = MeetingAudioChunk(
+            source: source, startSeconds: start, samples: buffer, utteranceID: utteranceID, boundary: boundary
+        )
+        buffer = []
+        self.start = nil
+        if boundary == .stop || boundary == .gap { expectedNext = nil }
+        return chunk
+    }
+
+    public enum Failure: Error { case invalidInput }
+}
