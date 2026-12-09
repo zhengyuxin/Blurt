@@ -12,12 +12,12 @@ jobs:
   signing-guard:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: bash scripts/check-no-signing-team.sh
 
   core-tests:
     # Needs a runner image with the macOS 26.5 SDK.
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: bash scripts/test-core.sh
