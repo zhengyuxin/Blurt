@@ -86,6 +86,22 @@ System Settings > Keyboard.
 The on-screen hold control remains available without global Fn monitoring.
 No recording is started automatically after a permission prompt or model download.
 
+### Features in development
+
+Unfinished features are compiled but hidden unless a build opts in through the
+`BLURT_FEATURE_CONDITIONS` build setting. Set it in your git-ignored
+`Configuration/Signing.local.xcconfig`:
+
+```text
+BLURT_FEATURE_CONDITIONS = BLURT_MEETING_TRANSCRIPTION
+```
+
+| Condition | Feature |
+| --- | --- |
+| `BLURT_MEETING_TRANSCRIPTION` | Record + Transcribe (menu items, session window, settings) |
+
+GitHub release builds do not set it.
+
 ## Release a distributable build
 
 `scripts/release.sh` builds the Release, re-signs it with Developer ID

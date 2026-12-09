@@ -7,4 +7,9 @@
 
 DEVELOPMENT_TEAM =
 
+// Features that are still in development stay hidden unless a local build turns
+// them on here or in Signing.local.xcconfig, for example:
+//   BLURT_FEATURE_CONDITIONS = BLURT_MEETING_TRANSCRIPTION
+BLURT_FEATURE_CONDITIONS =
+
 #include? "Signing.local.xcconfig"

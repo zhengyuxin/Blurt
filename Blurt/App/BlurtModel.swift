@@ -375,16 +375,17 @@ final class BlurtModel {
     }
 
     func showMeetingWindow() {
-        guard !isTesting, !shuttingDown else { return }
+        guard BlurtRuntimeProfile.supportsMeetingTranscription, !isTesting, !shuttingDown else { return }
         meetingWindow.show(model: meeting) { [weak self] in self?.startMeeting() }
     }
 
     func reopenMeetingWindow() -> Bool {
-        guard !shuttingDown else { return false }
+        guard BlurtRuntimeProfile.supportsMeetingTranscription, !shuttingDown else { return false }
         return meetingWindow.reopen()
     }
 
     func startMeeting() {
+        guard BlurtRuntimeProfile.supportsMeetingTranscription else { return }
         showMeetingWindow()
         guard !isBusy, !isSavingVocabulary, !isPreparingModels, !isRefreshingAvailability, !shuttingDown else {
             meeting.rejectStart("Finish the current operation before Record + Transcribe.")

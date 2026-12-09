@@ -66,16 +66,18 @@ private struct BlurtMenu: View {
         Button("Open dictation window") {
             model.showDictationWindow()
         }
-        Divider()
-        if model.meeting.isActive {
-            MeetingMenuStatus(status: model.meeting.status, startedAt: model.meeting.current?.createdAt)
-            Button("Stop Transcription") { model.meeting.stop() }
-                .disabled(model.meeting.phase == .finishing)
-        } else {
-            Button("Record + Transcribe") { model.startMeeting() }
-                .disabled(model.isBusy || model.isPreparingModels)
+        if BlurtRuntimeProfile.supportsMeetingTranscription {
+            Divider()
+            if model.meeting.isActive {
+                MeetingMenuStatus(status: model.meeting.status, startedAt: model.meeting.current?.createdAt)
+                Button("Stop Transcription") { model.meeting.stop() }
+                    .disabled(model.meeting.phase == .finishing)
+            } else {
+                Button("Record + Transcribe") { model.startMeeting() }
+                    .disabled(model.isBusy || model.isPreparingModels)
+            }
+            Button("Open transcription sessions") { model.showMeetingWindow() }
         }
-        Button("Open transcription sessions") { model.showMeetingWindow() }
         Divider()
         if model.canCancelDictation {
             Button(model.isInserting ? "Cancel insertion" : "Cancel dictation") { model.cancelDictation() }

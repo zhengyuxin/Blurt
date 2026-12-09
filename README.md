@@ -26,8 +26,6 @@ or Insert.
   locally with MLX. Audio never leaves your Mac for recognition.
 - **Review before it lands**: a small panel shows the text; you copy or insert it.
 - **Vocabulary**: personal terms and shareable vocabulary packs improve names and jargon.
-- **Record + Transcribe**: turn a meeting's system audio and microphone into a
-  local transcript.
 - **Optional cloud polish**: off by default. Use your own Azure OpenAI or
   Microsoft Translator key, stored in the Keychain.
 - **Private by default**: seven days of plain-text history; dictation audio is not kept.
@@ -44,7 +42,6 @@ or Insert.
    | Microphone | Dictation |
    | Input Monitoring | Global push-to-talk shortcuts |
    | Accessibility | Insert into other apps (optional; Copy works without it) |
-   | System Audio Recording | Record + Transcribe (optional) |
 
 4. In **Settings → Speech & Models**, pick a model. Qwen models are downloaded
    once from Hugging Face when you prepare them.

@@ -9,6 +9,13 @@ enum BlurtRuntimeProfile {
     static let supportsInsertion = false
 #endif
 
+/// Record + Transcribe is still in development and only appears in builds that opt in.
+#if BLURT_MEETING_TRANSCRIPTION
+    static let supportsMeetingTranscription = true
+#else
+    static let supportsMeetingTranscription = false
+#endif
+
 #if DEBUG && BLURT_LOCAL_INSERT
     static let name = "Blurt Local Debug"
 #elseif DEBUG

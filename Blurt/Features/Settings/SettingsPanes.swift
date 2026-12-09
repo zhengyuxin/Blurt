@@ -269,8 +269,10 @@ private struct PrivacySettingsPane: View {
                 SettingsRow("Window placement") { Text("Geometry only").foregroundStyle(.secondary) }
             }
 
-            MeetingRecordingSettingsView(settings: model.meeting.recordingSettings)
-            MeetingOptimizationSettingsView(settings: model.meeting.optimizationSettings)
+            if BlurtRuntimeProfile.supportsMeetingTranscription {
+                MeetingRecordingSettingsView(settings: model.meeting.recordingSettings)
+                MeetingOptimizationSettingsView(settings: model.meeting.optimizationSettings)
+            }
 
             SettingsGroup("Your text, your choice") {
                 SettingsRow("Review, copy and paste", detail: BlurtRuntimeProfile.supportsInsertion

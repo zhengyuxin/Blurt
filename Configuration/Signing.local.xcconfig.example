@@ -1,3 +1,6 @@
 // Copy to Signing.local.xcconfig (git-ignored) and set your own team ID,
 // shown in Xcode > Settings > Accounts or at developer.apple.com/account.
 DEVELOPMENT_TEAM = YOUR_TEAM_ID
+
+// Optional: show features still in development (Record + Transcribe).
+// BLURT_FEATURE_CONDITIONS = BLURT_MEETING_TRANSCRIPTION

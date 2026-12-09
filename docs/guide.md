@@ -4,6 +4,10 @@ Detailed behavior of each feature. For a quick overview, see the [README](../REA
 
 ## Record + Transcribe
 
+> **In development.** This feature is hidden in release builds. To try it in your
+> own build, set `BLURT_FEATURE_CONDITIONS = BLURT_MEETING_TRANSCRIPTION` in
+> `Configuration/Signing.local.xcconfig`.
+
 The menu-bar menu has **Record + Transcribe** for a separate continuous session:
 system playback plus microphone, with source/time labels and local text
 checkpoints. **Stop Transcription** stops capture and finishes queued text.
