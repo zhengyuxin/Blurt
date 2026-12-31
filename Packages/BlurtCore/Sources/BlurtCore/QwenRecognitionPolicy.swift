@@ -77,7 +77,21 @@ public struct QwenAudioBuffer: Sendable {
         return longWindow + ((sampleCount - longWindow) / interval + 1) * interval
     }
 
+    public static func validate(_ samples: [Float]) throws {
+        guard samples.allSatisfy(\.isFinite) else { throw QwenRecognitionError.invalidAudio }
+        guard samples.count <= Self.maximumSampleCount else { throw QwenRecognitionError.audioTooLong }
+        guard samples.count >= 400 else { throw QwenRecognitionError.audioTooShort }
+    }
+
     public mutating func append(_ values: [Float]) throws {
+        guard values.allSatisfy(\.isFinite) else { throw QwenRecognitionError.invalidAudio }
+        guard values.count <= Self.maximumSampleCount - samples.count else {
+            throw QwenRecognitionError.audioTooLong
+        }
+        samples.append(contentsOf: values)
+    }
+
+    public mutating func append(_ values: UnsafeBufferPointer<Float>) throws {
         guard values.allSatisfy(\.isFinite) else { throw QwenRecognitionError.invalidAudio }
         guard values.count <= Self.maximumSampleCount - samples.count else {
             throw QwenRecognitionError.audioTooLong
@@ -91,10 +105,50 @@ public struct QwenAudioBuffer: Sendable {
     }
 }
 
+public enum QwenLanguageOutput {
+    public static func parse(
+        _ decoded: String, forcedLanguage: String?
+    ) -> (text: String, detectedLocale: String?) {
+        let trimmed = decoded.trimmingCharacters(in: .whitespacesAndNewlines)
+        if forcedLanguage != nil {
+            return (trimmed, nil)
+        }
+        let prefix = "language "
+        let marker = "<asr_text>"
+        guard trimmed.hasPrefix(prefix) else {
+            return (trimmed, nil)
+        }
+        guard let markerRange = trimmed.range(of: marker) else {
+            // Incomplete header during live preview or truncated generation; hide raw tag prefix.
+            return ("", nil)
+        }
+        let rawLanguage = trimmed[trimmed.index(trimmed.startIndex, offsetBy: prefix.count)..<markerRange.lowerBound]
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let transcript = trimmed[markerRange.upperBound...]
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return (transcript, mapLocale(rawLanguage))
+    }
+
+    private static func mapLocale(_ detected: String) -> String? {
+        let primary = detected.split(separator: ",").first
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() } ?? ""
+        switch primary {
+        case "chinese", "mandarin", "cantonese", "zh", "yue": return "zh-CN"
+        case "english", "en": return "en-US"
+        default: return nil
+        }
+    }
+}
+
 public struct QwenTokenBuffer: Sendable {
     public private(set) var tokens: [Int] = []
     private let maximumTokens: Int
     private var ended = false
+
+    public static func maximumTokens(forSampleCount sampleCount: Int) -> Int {
+        let seconds = Double(max(0, sampleCount)) / Double(QwenAudioBuffer.sampleRate)
+        return min(4096, max(256, Int(ceil(seconds * 24))))
+    }
 
     public init(maximumTokens: Int = 4096) throws {
         guard maximumTokens > 0 else { throw QwenRecognitionError.invalidConfiguration }

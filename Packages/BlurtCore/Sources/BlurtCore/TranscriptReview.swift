@@ -8,6 +8,7 @@ public final class TranscriptReview {
     public let originalText: String
     public var text: String
     public private(set) var lastCopiedText: String?
+    private var acknowledgedText: String?
     private let writeClipboard: @MainActor (String) throws -> Void
 
     public init(
@@ -25,7 +26,16 @@ public final class TranscriptReview {
     public var isCurrentTextCopied: Bool {
         lastCopiedText.map { text.utf8.elementsEqual($0.utf8) } ?? false
     }
-    public var hasUncopiedEdits: Bool { canCopy && hasEdits && !isCurrentTextCopied }
+    private var isCurrentTextAcknowledged: Bool {
+        acknowledgedText.map { text.utf8.elementsEqual($0.utf8) } ?? false
+    }
+    public var hasUncopiedEdits: Bool {
+        canCopy && hasEdits && !isCurrentTextCopied && !isCurrentTextAcknowledged
+    }
+
+    public func acknowledgeSiblingExport() {
+        acknowledgedText = text
+    }
 
     public func canReleaseAfterHistoryRemoval(originalIsUnsaved: Bool) -> Bool {
         !originalIsUnsaved && !hasUncopiedEdits
@@ -39,12 +49,16 @@ public final class TranscriptReview {
         guard canCopy else { throw TranscriptReviewError.emptyText }
         let exported = text
         lastCopiedText = nil
+        acknowledgedText = nil
         let receipt = try writer(exported)
         lastCopiedText = exported
         return receipt
     }
 
-    public func restoreOriginal() { text = originalText }
+    public func restoreOriginal() {
+        text = originalText
+        acknowledgedText = nil
+    }
 }
 
 public enum TranscriptReviewError: Error, LocalizedError, Equatable {

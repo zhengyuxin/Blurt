@@ -211,12 +211,14 @@ public final class OnDeviceSpeechService {
     }
 
     public func prepareQwenModel(
-        directory: URL, verify: @escaping @Sendable () async throws -> URL
+        directory: URL,
+        verify: @escaping @Sendable () async throws -> URL,
+        verifyLoaded: (@Sendable () async throws -> URL)? = nil
     ) async throws {
         guard !isBusy else { throw SpeechFailure.alreadyRecording }
         cleanupCount += 1
         defer { cleanupCount -= 1 }
-        try await qwen.prepare(modelDirectory: directory, verify: verify)
+        try await qwen.prepare(modelDirectory: directory, verify: verify, verifyLoaded: verifyLoaded)
         try await qwen.prepareSpeechDetection()
     }
 
@@ -228,10 +230,12 @@ public final class OnDeviceSpeechService {
     }
 
     public func transcribeMeetingChunk(
-        _ chunk: MeetingAudioChunk, directory: URL, language: String
+        _ chunk: MeetingAudioChunk, directory: URL, language: String?, context: String = ""
     ) async throws -> String? {
         guard !isBusy else { throw SpeechFailure.alreadyRecording }
-        return try await qwen.transcribeContinuous(samples: chunk.samples, modelDirectory: directory, language: language)
+        return try await qwen.transcribeContinuous(
+            samples: chunk.samples, modelDirectory: directory, language: language, context: context
+        ).map(SpacedUppercaseCleanup.clean)
     }
 
     public func releaseQwenModel() async throws {
@@ -246,8 +250,10 @@ public final class OnDeviceSpeechService {
         engine: LocalSpeechEngine,
         localeIdentifier: String,
         canonicalTerms: [String],
+        vocabularyEntries: [VocabularyContextEntry]? = nil,
         modelDirectory: URL? = nil,
         modelValidator: (@Sendable () async throws -> URL)? = nil,
+        loadedModelValidator: (@Sendable () async throws -> URL)? = nil,
         retainsWarmupAudio: Bool = false,
         onEvent: @escaping @MainActor (SpeechCaptureEvent) -> Void
     ) throws {
@@ -256,13 +262,15 @@ public final class OnDeviceSpeechService {
         defer { if !adoptedPrewarm { prewarmed?.discard() } }
         guard !isBusy else { throw SpeechFailure.alreadyRecording }
         guard hasMicrophonePermission() else { throw SpeechFailure.microphonePermission }
-        guard engine.supportsVocabulary || canonicalTerms.isEmpty else {
+        guard engine.supportsVocabulary || (canonicalTerms.isEmpty && (vocabularyEntries?.isEmpty ?? true)) else {
             throw SpeechFailure.vocabularyUnsupported
         }
         guard engine.qwenModel == nil || (modelDirectory?.isFileURL == true && modelValidator != nil) else {
             throw SpeechFailure.assetsNotInstalled
         }
-        let vocabulary = try engine.vocabularyContextBudget.select(canonicalTerms)
+        let vocabulary = try vocabularyEntries.map {
+            try engine.vocabularyContextBudget.select($0)
+        } ?? engine.vocabularyContextBudget.select(canonicalTerms)
 
         let handlers = inputHandlers(requestID: requestID, onEvent: onEvent)
         let preparationBeganAt: TimeInterval
@@ -310,7 +318,9 @@ public final class OnDeviceSpeechService {
                 try await self.transcribe(
                     run: run, engine: engine,
                     localeIdentifier: localeIdentifier, canonicalTerms: vocabulary.terms,
-                    modelDirectory: modelDirectory, modelValidator: modelValidator
+                    qwenContext: vocabulary.context,
+                    modelDirectory: modelDirectory, modelValidator: modelValidator,
+                    loadedModelValidator: loadedModelValidator
                 )
             } catch {
                 self.fail(requestID: requestID, failure: .wrapping(error))
@@ -454,15 +464,18 @@ public final class OnDeviceSpeechService {
         engine: LocalSpeechEngine,
         localeIdentifier: String,
         canonicalTerms: [String],
+        qwenContext: String,
         modelDirectory: URL?,
-        modelValidator: (@Sendable () async throws -> URL)?
+        modelValidator: (@Sendable () async throws -> URL)?,
+        loadedModelValidator: (@Sendable () async throws -> URL)?
     ) async throws {
         if engine.qwenModel != nil {
             guard let modelDirectory, let modelValidator else { throw SpeechFailure.assetsNotInstalled }
             try await transcribeQwen(
                 run: run, modelDirectory: modelDirectory,
-                localeIdentifier: localeIdentifier, canonicalTerms: canonicalTerms,
-                modelValidator: modelValidator
+                localeIdentifier: localeIdentifier, qwenContext: qwenContext,
+                modelValidator: modelValidator,
+                loadedModelValidator: loadedModelValidator
             )
             return
         }
@@ -556,7 +569,7 @@ public final class OnDeviceSpeechService {
             try ensureCurrent(run)
 
             guard !run.hasVolatileSegments else { throw SpeechFailure.inconsistentResults }
-            let text = run.text
+            let text = TrailingPeriodCleanup.clean(SpacedUppercaseCleanup.clean(run.text))
             guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 throw SpeechFailure.noTranscript
             }
@@ -585,30 +598,31 @@ public final class OnDeviceSpeechService {
     ) throws {
         try ensureCurrent(run)
         guard try run.collect(text: text, range: range, isFinal: isFinal) == .accepted else { return }
-        let draft = run.draftText
+        let draft = TrailingPeriodCleanup.clean(SpacedUppercaseCleanup.clean(run.draftText))
         run.onEvent(.draft(
             run.id, text: draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : draft
         ))
     }
 
     private func transcribeQwen(
-        run: RecordingRun, modelDirectory: URL, localeIdentifier: String, canonicalTerms: [String],
-        modelValidator: @escaping @Sendable () async throws -> URL
+        run: RecordingRun, modelDirectory: URL, localeIdentifier: String, qwenContext: String,
+        modelValidator: @escaping @Sendable () async throws -> URL,
+        loadedModelValidator: (@Sendable () async throws -> URL)?
     ) async throws {
         try ensureCurrent(run)
-        let language: String
+        let language: String?
         switch localeIdentifier {
+        case "auto": language = nil
         case "zh-CN", "zh_CN": language = "Chinese"
         case "en-US", "en_US": language = "English"
         default: throw SpeechFailure.unsupportedLanguage
         }
         let stream = run.input.stream
         let requestID = run.id
-        let context = canonicalTerms.joined(separator: ", ")
         let preview = RollingTranscriptionPreview(
             transcribe: { [qwen] samples in
                 try await qwen.transcribePreview(
-                    samples: samples, modelDirectory: modelDirectory, language: language, context: context
+                    samples: samples, modelDirectory: modelDirectory, language: language, context: qwenContext
                 )
             },
             onDraft: { [weak self] text in
@@ -622,7 +636,11 @@ public final class OnDeviceSpeechService {
         let samples = try await QwenCapturePreparation.collect(
             prepare: { [qwen] in
                 let preparationStarted = ProcessInfo.processInfo.systemUptime
-                try await qwen.prepare(modelDirectory: modelDirectory, verify: modelValidator)
+                try await qwen.prepare(
+                    modelDirectory: modelDirectory,
+                    verify: modelValidator,
+                    verifyLoaded: loadedModelValidator
+                )
                 try Task.checkCancellation()
                 DictationPerformance.record(
                     .modelReady, requestID: requestID,
@@ -659,15 +677,19 @@ public final class OnDeviceSpeechService {
             )
         }
         do {
-            let text = try await qwen.transcribe(
+            let recognized = try await qwen.transcribeWithLocale(
                 samples: samples, modelDirectory: modelDirectory,
-                language: language, context: context
+                language: language, context: qwenContext
             )
             try ensureCurrent(run)
             currentRun = nil
             run.stopInput()
             cleanUp(for: run, cancelAnalyzer: false)
-            run.onEvent(.completed(run.id, text: text, localeIdentifier: localeIdentifier))
+            run.onEvent(.completed(
+                run.id,
+                text: TrailingPeriodCleanup.clean(SpacedUppercaseCleanup.clean(recognized.text)),
+                localeIdentifier: recognized.detectedLocale ?? localeIdentifier
+            ))
         } catch let failure as QwenTranscriptionFailure {
             if failure.reason == .noSpeech {
                 try ensureCurrent(run)
@@ -686,8 +708,9 @@ public final class OnDeviceSpeechService {
 
     private func receiveQwenDraft(requestID: UUID, text: String?) {
         guard let run = currentRun, run.id == requestID, run.continuity.isCapturing else { return }
-        run.qwenDraft = text
-        run.onEvent(.draft(requestID, text: text))
+        let cleaned = text.map { TrailingPeriodCleanup.clean(SpacedUppercaseCleanup.clean($0)) }
+        run.qwenDraft = cleaned
+        run.onEvent(.draft(requestID, text: cleaned))
     }
 
     private func previewFailed(requestID: UUID, failure: SpeechFailure) {
@@ -698,7 +721,7 @@ public final class OnDeviceSpeechService {
     private func fail(requestID: UUID, failure: SpeechFailure) {
         guard let run = currentRun, run.id == requestID else { return }
         currentRun = nil
-        let draft = run.draftText
+        let draft = TrailingPeriodCleanup.clean(SpacedUppercaseCleanup.clean(run.draftText))
         run.stopInput()
         run.work?.cancel()
         run.collector?.cancel()
@@ -742,6 +765,7 @@ public final class OnDeviceSpeechService {
     private nonisolated static func resolvedLocale(
         engine: LocalSpeechEngine, identifier: String
     ) async -> Locale? {
+        guard identifier != "auto" else { return nil }
         switch engine {
         case .standard:
             guard SpeechTranscriber.isAvailable else { return nil }

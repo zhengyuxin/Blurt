@@ -134,6 +134,30 @@ struct QwenModelStoreTests {
         #expect(await store.inspect(.qwen06B).isReady)
     }
 
+    @Test func verifyLoadedDirectoryPreservesDerivedTokenizerAndDetectsTampering() async throws {
+        let files = try StoreTestFiles()
+        defer { files.remove() }
+        let root = files.directory.appendingPathComponent("models")
+        let installed = try await qwenTestStore(root: root).prepare(.qwen06B, onProgress: { _ in })
+        let tokenizer = installed.appendingPathComponent("tokenizer.json")
+        try Data("{\"ok\":true}".utf8).write(to: tokenizer)
+        let store = qwenTestStore(root: root, downloader: .unexpected)
+
+        #expect(try await store.verifyLoadedDirectory(.qwen06B) == installed)
+        #expect(FileManager.default.fileExists(atPath: tokenizer.path))
+
+        let weights = installed.appendingPathComponent("model.safetensors")
+        var changed = try Data(contentsOf: weights)
+        changed[0] ^= 1
+        try changed.write(to: weights)
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date(timeIntervalSince1970: 1)], ofItemAtPath: weights.path
+        )
+        await #expect(throws: QwenModelStoreError.checksumMismatch("model.safetensors")) {
+            try await store.verifyLoadedDirectory(.qwen06B)
+        }
+    }
+
     @Test func loadingHashesBytesEvenWhenReceiptFingerprintsWereUpdated() async throws {
         let files = try StoreTestFiles()
         defer { files.remove() }

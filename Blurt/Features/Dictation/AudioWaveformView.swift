@@ -2,6 +2,19 @@ import AppKit
 import BlurtCore
 import SwiftUI
 
+struct RecordingWaveformSection: View {
+    @Bindable var model: BlurtModel
+    var showsTimeAxis = true
+
+    var body: some View {
+        AudioWaveformView(
+            style: model.waveformStyle, presentation: model.waveformPresentation,
+            level: model.hasAudioLevel ? model.audioLevel : nil, recording: true,
+            showsTimeAxis: showsTimeAxis
+        )
+    }
+}
+
 struct AudioWaveformView: View {
     let style: WaveformStyle
     let presentation: WaveformPresentation
@@ -45,10 +58,15 @@ struct WaveformCanvas: View {
         self.init(style: style, frame: WaveformPresentation(history: history).frame(at: 0))
     }
 
-    private static let ribbon = [Color.cyan, .blue, .indigo, .purple, .pink]
-    private static let rainbow = [
+    private static let ribbonGradient = Gradient(colors: [.cyan, .blue, .indigo, .purple, .pink])
+    private static let rainbowGradient = Gradient(colors: [
         Color(red: 1, green: 0.78, blue: 0.16), .orange, .pink, .purple, .indigo, .blue
-    ]
+    ])
+    private static let fineGradient = Gradient(colors: [.blue, .indigo, .purple, .blue])
+    private static let auroraColors: [Color] = [.cyan, .blue, .purple, .pink, .orange]
+    private static let auroraGradients: [Gradient] = (0..<5).map { index in
+        Gradient(colors: [auroraColors[index], auroraColors[(index + 1) % auroraColors.count]])
+    }
 
     var body: some View {
         Canvas { context, size in
@@ -68,9 +86,9 @@ struct WaveformCanvas: View {
         }
     }
 
-    private static func gradient(_ colors: [Color], bounds: CGRect) -> GraphicsContext.Shading {
+    private static func gradient(_ colors: Gradient, bounds: CGRect) -> GraphicsContext.Shading {
         .linearGradient(
-            Gradient(colors: colors), startPoint: CGPoint(x: bounds.minX, y: bounds.midY),
+            colors, startPoint: CGPoint(x: bounds.minX, y: bounds.midY),
             endPoint: CGPoint(x: bounds.maxX, y: bounds.midY)
         )
     }
@@ -90,17 +108,17 @@ struct WaveformCanvas: View {
                 paths[bucket].addEllipse(in: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2))
             }
         }
+        let shading = gradient(ribbonGradient, bounds: bounds)
         for (index, path) in paths.enumerated() {
             var layer = context
             layer.opacity = [0.95, 0.65, 0.32][index]
-            layer.fill(Path(path), with: gradient(ribbon, bounds: bounds))
+            layer.fill(Path(path), with: shading)
         }
     }
 
     private static func aurora(
         context: inout GraphicsContext, bounds: CGRect, columns: [WaveformColumn]
     ) {
-        let colors = [Color.cyan, .blue, .purple, .pink, .orange]
         for index in 0..<5 {
             var upper: [CGPoint] = []
             var lower: [CGPoint] = []
@@ -115,11 +133,11 @@ struct WaveformCanvas: View {
             path.closeSubpath()
             var layer = context
             layer.opacity = 0.34
-            layer.fill(path, with: gradient([colors[index], colors[(index + 1) % colors.count]], bounds: bounds))
+            layer.fill(path, with: gradient(auroraGradients[index], bounds: bounds))
             var edge = Path()
             edge.addLines(upper)
             layer.opacity = 0.6
-            layer.stroke(edge, with: .color(colors[index]), lineWidth: 0.6)
+            layer.stroke(edge, with: .color(auroraColors[index]), lineWidth: 0.6)
         }
     }
 
@@ -138,7 +156,7 @@ struct WaveformCanvas: View {
             path.addRoundedRect(in: rect, cornerSize: CGSize(width: width / 2, height: width / 2))
         }
         context.fill(path, with: style == .monochrome ? .color(.primary) : gradient(
-            style == .rainbow ? rainbow : [.blue, .indigo, .purple, .blue], bounds: bounds
+            style == .rainbow ? rainbowGradient : fineGradient, bounds: bounds
         ))
     }
 }

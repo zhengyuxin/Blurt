@@ -59,10 +59,10 @@ nonisolated final class AudioQueueCaptureDevice: AudioCaptureDevice {
             guard let actualFormat = AVAudioFormat(streamDescription: &actual), actualFormat == format else {
                 throw SpeechFailure.unsupportedAudioFormat
             }
-            for _ in 0..<3 {
+            for _ in 0..<6 {
                 guard !isCancelled() else { throw CancellationError() }
                 var buffer: AudioQueueBufferRef?
-                try Self.check(AudioQueueAllocateBuffer(queue, 256 * description.mBytesPerFrame, &buffer))
+                try Self.check(AudioQueueAllocateBuffer(queue, 512 * description.mBytesPerFrame, &buffer))
                 guard let buffer else { throw SpeechFailure.audioAllocation }
                 try Self.check(AudioQueueEnqueueBuffer(queue, buffer, 0, nil))
             }

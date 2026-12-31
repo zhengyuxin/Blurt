@@ -295,8 +295,16 @@ struct DictationWindowContent: View {
                 Text("Release the shortcut and hold it again after resolving this.")
                     .font(.caption).foregroundStyle(.secondary)
                 if model.review != nil {
-                    Button("View previous result") { model.showDictationWindow() }
-                        .accessibilityIdentifier("viewPreviousDictationResult")
+                    HStack(spacing: 10) {
+                        Button("View previous result") { model.showDictationWindow() }
+                            .accessibilityIdentifier("viewPreviousDictationResult")
+                        Button("Discard previous result", role: .destructive) {
+                            model.discardReview()
+                            if model.review == nil { close() }
+                        }
+                        .disabled(model.isBusy || model.isSavingHistory)
+                        .accessibilityIdentifier("discardPreviousDictationResult")
+                    }
                 }
             }
             .padding(16)
@@ -331,12 +339,8 @@ struct DictationWindowContent: View {
                         unavailable: model.startupTimingUnavailable
                     )
                     if model.isRecording {
-                        AudioWaveformView(
-                            style: model.waveformStyle, presentation: model.waveformPresentation,
-                            level: model.hasAudioLevel ? model.audioLevel : nil, recording: true,
-                            showsTimeAxis: false
-                        )
-                        .frame(height: 48)
+                        RecordingWaveformSection(model: model, showsTimeAxis: false)
+                            .frame(height: 48)
                     }
                     if let error = model.errorMessage {
                         Text(error).foregroundStyle(.red).textSelection(.enabled)
@@ -356,7 +360,7 @@ struct DictationWindowContent: View {
                     } else if model.review != nil {
                         TranscriptReviewCard(
                             model: model, copyTitle: "Copy and close", showsInsertionStatus: false,
-                            onCopied: { close() }, onInserted: { close() }
+                            onCopied: { close() }, onInserted: { close() }, onDismissed: { close() }
                         )
                     } else if !model.isBusy, model.errorMessage == nil {
                         if !model.microphoneAuthorized {

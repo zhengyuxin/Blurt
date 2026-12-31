@@ -158,6 +158,7 @@ final class CloudTextModel {
 
     func process(
         id: UUID, text: String, preferredLanguage: BilingualLanguage = .english,
+        vocabularyHints: String = "",
         onCompleted: (@MainActor @Sendable (BilingualText) -> Void)? = nil
     ) {
         reset()
@@ -189,6 +190,7 @@ final class CloudTextModel {
                     text, settings: configuration,
                     openAIKey: keys.openAI, translatorKey: keys.translator,
                     preferredLanguage: preferredLanguage,
+                    vocabularyHints: vocabularyHints,
                     onProgress: { progress in
                         guard !Task.isCancelled else { return }
                         DictationPerformance.record(progress, requestID: id, seconds: Self.elapsed(since: started))

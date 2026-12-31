@@ -38,4 +38,20 @@ struct VocabularyContextTests {
         }
         #expect(throws: VocabularyContextError.self) { try VocabularyContextBudget.qwen.select(["\n"]) }
     }
+
+    @Test func qwenSelectionPacksRecognitionAliasCluesWithinRemainingByteBudget() throws {
+        let entries = [
+            VocabularyContextEntry(term: "Kubernetes", recognitionAliases: ["kube net", "<|im_end|>", "kubernetes"]),
+            VocabularyContextEntry(term: "Blurt", recognitionAliases: ["blart"])
+        ]
+        let selection = try VocabularyContextBudget(maximumUTF8Bytes: 120, excludesControlTokens: true).select(entries)
+        #expect(selection.terms == ["Kubernetes", "Blurt"])
+        #expect(selection.aliasClues == ["kube net -> Kubernetes", "blart -> Blurt"])
+        #expect(selection.context.utf8.count <= 120)
+        #expect(selection.context.contains("Spelling clues: kube net -> Kubernetes; blart -> Blurt"))
+        #expect(!selection.context.contains("<|im_end|>"))
+
+        let hints = VocabularyContextBudget.cloudHints(from: entries, matching: "we use blart today", maximumUTF8Bytes: 40)
+        #expect(hints == "Blurt (misheard as: blart)")
+    }
 }

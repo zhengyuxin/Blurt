@@ -149,6 +149,21 @@ struct TranscriptReviewTests {
         #expect(!review.isCurrentTextCopied)
     }
 
+    @Test func acknowledgingSiblingExportUnblocksUncopiedScratchEditsUntilEditedAgain() {
+        let review = TranscriptReview(requestID: UUID(), originalText: "original") { _ in }
+        review.text = "scratch edit"
+        #expect(review.hasUncopiedEdits)
+        #expect(!review.isCurrentTextCopied)
+
+        review.acknowledgeSiblingExport()
+        #expect(!review.hasUncopiedEdits)
+        #expect(!review.isCurrentTextCopied)
+
+        review.text = "another edit"
+        #expect(review.hasUncopiedEdits)
+        #expect(!review.isCurrentTextCopied)
+    }
+
     @Test func manualResultsRemainAvailableBeyondTheFormerDeliveryWindow() throws {
         let requestID = UUID()
         var session = DictationSession(automaticDelivery: .disabled)

@@ -9,6 +9,7 @@ struct TranscriptReviewCard: View {
     var showsInsertionStatus = true
     var onCopied: @MainActor @Sendable () -> Void = {}
     var onInserted: @MainActor @Sendable () -> Void = {}
+    var onDismissed: @MainActor @Sendable () -> Void = {}
 
     var body: some View {
         if let review = model.review, let record = model.latestTranscript,
@@ -16,7 +17,10 @@ struct TranscriptReviewCard: View {
             VStack(alignment: .leading, spacing: 10) {
                 TranscriptResultSwitcher(
                     showsPolished: Binding(get: { model.showsPolishedResult }, set: { model.setShowsPolishedResult($0) }),
-                    onDismiss: { model.discardReview() },
+                    onDismiss: {
+                        model.discardReview()
+                        if model.review == nil { onDismissed() }
+                    },
                     canDismiss: !model.isBusy && !model.isSavingHistory,
                     insertionHint: model.quickInsertHint,
                     isBusy: model.isBusy
@@ -81,7 +85,7 @@ struct TranscriptReviewCard: View {
             onInsert: {
                 Task { if await model.insertReview() { onInserted() } }
             },
-            onDismiss: { model.discardReview() }, canDismiss: !model.isSavingHistory,
+            onDismiss: nil, canDismiss: !model.isSavingHistory,
             isSelected: model.selectedInsertionVariant == .original,
             onSelect: { model.selectResultForInsertion(.original) }
         ) {
@@ -118,17 +122,17 @@ struct TranscriptResultSwitcher<Original: View, Polished: View>: View {
                     .accessibilityIdentifier("polishResultSwitch")
                 Spacer()
                 if let insertionHint {
-                    Text(insertionHint).font(.caption).foregroundStyle(.secondary)
+                    Text(insertionHint)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
                 if let onDismiss {
-                    Menu {
-                        Button("Dismiss result", role: .destructive, action: onDismiss)
-                            .disabled(!canDismiss)
-                    } label: { Image(systemName: "ellipsis") }
-                        .menuStyle(.borderlessButton)
-                        .menuIndicator(.hidden)
+                    Button("Dismiss result", role: .destructive, action: onDismiss)
+                        .disabled(!canDismiss)
                         .fixedSize()
-                        .help("Result actions")
+                        .help("Dismiss this result without deleting saved history")
+                        .accessibilityIdentifier("dismissTranscriptResult")
                 }
             }
             original()

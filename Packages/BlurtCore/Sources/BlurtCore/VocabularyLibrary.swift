@@ -69,7 +69,32 @@ public struct VocabularyLibrarySnapshot: Equatable, Sendable {
         return providers.values.sorted { $0.canonicalKey < $1.canonicalKey }
     }
 
-    public var contextualStrings: [String] { resolvedEntries.filter(\.isEnabled).map(\.term) }
+    public var contextualStrings: [String] {
+        Self.prioritizedContextTerms(from: resolvedEntries)
+    }
+
+    public var contextualEntries: [VocabularyContextEntry] {
+        Self.prioritizedContextEntries(from: resolvedEntries)
+    }
+
+    /// Enabled personal terms come first (in canonical order), followed by enabled pack terms,
+    /// so large vocabulary packs never crowd out personal or CJK terms under context budgets.
+    public static func prioritizedContextTerms(from resolved: [ResolvedVocabularyTerm]) -> [String] {
+        prioritizedContextEntries(from: resolved).map(\.term)
+    }
+
+    public static func prioritizedContextEntries(from resolved: [ResolvedVocabularyTerm]) -> [VocabularyContextEntry] {
+        var personal: [VocabularyContextEntry] = []
+        var packed: [VocabularyContextEntry] = []
+        for entry in resolved where entry.isEnabled {
+            let item = VocabularyContextEntry(term: entry.term, recognitionAliases: entry.recognitionAliases)
+            switch entry.source {
+            case .personal: personal.append(item)
+            case .pack: packed.append(item)
+            }
+        }
+        return personal + packed
+    }
 
     static func packOrder(_ left: InstalledVocabularyPack, _ right: InstalledVocabularyPack) -> Bool {
         left.installationOrder == right.installationOrder

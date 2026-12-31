@@ -43,6 +43,14 @@ struct CloudTextSettingsView: View {
                     .disabled(cloud.isProcessing)
                     .accessibilityIdentifier("cloudPerformanceMode")
                 }
+                SettingsSeparator()
+                SettingsRow("Include vocabulary hints", detail: "Off by default. Sends enabled terms and recognition aliases with Azure OpenAI polish requests to repair misheard technical terms.") {
+                    Toggle("Include vocabulary hints", isOn: $cloud.settings.includesVocabulary)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .disabled(cloud.isProcessing)
+                        .accessibilityIdentifier("cloudIncludesVocabulary")
+                }
             }
             .disabled(cloud.isVerifying)
 

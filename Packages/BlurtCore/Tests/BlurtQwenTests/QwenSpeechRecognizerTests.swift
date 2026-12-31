@@ -122,7 +122,8 @@ struct QwenSpeechRecognizerTests {
         await #expect(throws: QwenModelStoreError.checksumMismatch("model.safetensors")) {
             try await recognizer.prepare(
                 modelDirectory: URL(fileURLWithPath: "/nonexistent/Blurt-Qwen-test"),
-                verify: { throw QwenModelStoreError.checksumMismatch("model.safetensors") }
+                verify: { throw QwenModelStoreError.checksumMismatch("model.safetensors") },
+                verifyLoaded: { URL(fileURLWithPath: "/nonexistent/Blurt-Qwen-test") }
             )
         }
     }

@@ -55,6 +55,22 @@ struct VocabularyPackStoreTests {
         #expect(resolved.first { $0.term == "Cafe\u{301}" }?.source == .personal(personal.id))
     }
 
+    @Test func contextualStringsPrioritizePersonalTermsIncludingChineseAheadOfPacks() {
+        let personal = [
+            VocabularyEntry(term: "zsh", recognitionAliases: [], isEnabled: true),
+            VocabularyEntry(term: "专有名词", recognitionAliases: [], isEnabled: true),
+            VocabularyEntry(term: "disabled-personal", recognitionAliases: [], isEnabled: false)
+        ]
+        var document = Self.pack(terms: ["apt", "Bash"])
+        document.pack.name = "Shell"
+        let library = VocabularyLibrarySnapshot(
+            personalEntries: personal,
+            packs: [.init(document: document, isEnabled: true, installationOrder: 1)]
+        )
+        #expect(library.resolvedEntries.map(\.term) == ["apt", "Bash", "disabled-personal", "zsh", "专有名词"])
+        #expect(library.contextualStrings == ["zsh", "专有名词", "apt", "Bash"])
+    }
+
     @Test func personalOverridesAndEarlierPacksSurviveDisableDeleteAndCopy() async throws {
         let files = try StoreTestFiles()
         defer { files.remove() }

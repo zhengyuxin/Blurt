@@ -198,8 +198,8 @@ final class GlobalPushToTalk {
                 activate(pressID, pressedAt: eventTime)
                 return
             }
-            // Fast mode starts the microphone now so hardware startup overlaps hold detection.
-            if hold.mode == .fastHold { onPrewarm() }
+            // Hold and Fast modes start the microphone on key-down so hardware startup overlaps hold detection.
+            if hold.mode != .toggle { onPrewarm() }
             let activationDelay = hold.mode == .fastHold && (context != nil || hasHeldReview())
                 ? FnHoldState.minimumHoldDuration : hold.activationDelay
             pendingStart = Task { @MainActor [weak self] in

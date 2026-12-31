@@ -11,6 +11,12 @@ nonisolated final class OwnedAudioFrame: @unchecked Sendable {
         capturedAt = ProcessInfo.processInfo.systemUptime
     }
 
+    init(takingOwned source: AVAudioPCMBuffer) throws(SpeechFailure) {
+        try Self.validate(source, start: 0, count: Int(source.frameLength))
+        buffer = source
+        capturedAt = ProcessInfo.processInfo.systemUptime
+    }
+
     private init(buffer: AVAudioPCMBuffer) {
         self.buffer = buffer
         capturedAt = ProcessInfo.processInfo.systemUptime
@@ -20,9 +26,9 @@ nonisolated final class OwnedAudioFrame: @unchecked Sendable {
         OwnedAudioFrame(buffer: try Self.slice(buffer, start: start, count: count))
     }
 
-    private static func slice(
+    private static func validate(
         _ source: AVAudioPCMBuffer, start: Int, count: Int
-    ) throws(SpeechFailure) -> AVAudioPCMBuffer {
+    ) throws(SpeechFailure) {
         guard start >= 0, count > 0, start <= Int(source.frameLength),
               count <= Int(source.frameLength) - start,
               source.frameLength <= source.frameCapacity,
@@ -65,6 +71,16 @@ nonisolated final class OwnedAudioFrame: @unchecked Sendable {
                 break
             }
         }
+    }
+
+    private static func slice(
+        _ source: AVAudioPCMBuffer, start: Int, count: Int
+    ) throws(SpeechFailure) -> AVAudioPCMBuffer {
+        try validate(source, start: start, count: count)
+        let sources = UnsafeMutableAudioBufferListPointer(source.mutableAudioBufferList)
+        let bytesPerFrame = Int(source.format.streamDescription.pointee.mBytesPerFrame)
+        let offset = start * bytesPerFrame
+        let size = count * bytesPerFrame
 
         guard let result = AVAudioPCMBuffer(
             pcmFormat: source.format, frameCapacity: AVAudioFrameCount(count)
@@ -214,6 +230,10 @@ nonisolated final class AudioInputPipe: @unchecked Sendable {
     }
 
     func append(_ buffer: AVAudioPCMBuffer) {
+        append(buffer, ownsBuffer: false)
+    }
+
+    private func append(_ buffer: AVAudioPCMBuffer, ownsBuffer: Bool) {
         guard buffer.frameLength > 0 else { return }
         var failure: SpeechFailure?
         var meter: Double?
@@ -231,7 +251,9 @@ nonisolated final class AudioInputPipe: @unchecked Sendable {
                 if let captureFormat, buffer.format != captureFormat {
                     throw SpeechFailure.captureInterrupted
                 }
-                let frame = try OwnedAudioFrame(copying: buffer)
+                let frame = ownsBuffer
+                    ? try OwnedAudioFrame(takingOwned: buffer)
+                    : try OwnedAudioFrame(copying: buffer)
                 switch continuation.yield(frame) {
                 case .enqueued:
                     let now = ProcessInfo.processInfo.systemUptime
@@ -302,7 +324,7 @@ nonisolated final class AudioInputPipe: @unchecked Sendable {
         guard buffers.count == 1, byteCount <= Int(buffers[0].mDataByteSize),
               let destination = buffers[0].mData else { failIfActive(.invalidAudio); return }
         destination.copyMemory(from: bytes, byteCount: byteCount)
-        append(buffer)
+        append(buffer, ownsBuffer: true)
     }
 
     private func failIfActive(_ failure: SpeechFailure) {

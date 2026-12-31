@@ -192,6 +192,26 @@ struct MeetingTranscriptTests {
         #expect(chunker.finish() == nil)
     }
 
+    @Test func continuousSpeechSplitsAtLowEnergyValleyInsteadOfMidSyllable() throws {
+        var chunker = MeetingAudioChunker(source: .microphone)
+        var samples = [Float](repeating: 0.3, count: 136_000)
+        // Carve a brief quiet valley around 7.0s (112_000 ..< 112_640) inside the 6.0s-7.8s search window.
+        for index in 112_000..<112_640 { samples[index] = 0.005 }
+        var emitted: [MeetingAudioChunk] = []
+        for offset in stride(from: 0, to: samples.count, by: 16_000) {
+            let end = min(offset + 16_000, samples.count)
+            emitted += try chunker.append(Array(samples[offset..<end]), at: Double(offset) / 16_000)
+        }
+        try #require(emitted.count == 1)
+        #expect(emitted[0].samples.count < MeetingAudioChunker.maximumSamples)
+        #expect(emitted[0].samples.count.isMultiple(of: 320))
+        #expect(emitted[0].samples.count == 112_320)
+        let finalChunk = chunker.finish()
+        let tail = try #require(finalChunk)
+        #expect(emitted[0].samples + tail.samples == samples)
+        #expect(tail.startSeconds == Double(112_320) / 16_000)
+    }
+
     @Test func gapDoesNotBecomeFabricatedContinuousSpeechAndTailIsPreserved() throws {
         var chunker = MeetingAudioChunker(source: .microphone)
         #expect(try chunker.append([1, 2], at: 1).isEmpty)

@@ -34,6 +34,6 @@ nonisolated enum QwenAudioCapture {
 
     private static func append(_ buffer: AVAudioPCMBuffer, to audio: inout QwenAudioBuffer) throws {
         guard let channel = buffer.floatChannelData?[0] else { throw SpeechFailure.invalidAudio }
-        try audio.append(Array(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength))))
+        try audio.append(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)))
     }
 }

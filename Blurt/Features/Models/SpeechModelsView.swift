@@ -128,11 +128,21 @@ struct SpeechModelsView: View {
         defer {
             if queryGeneration == generation { isChecking = false }
         }
-        for engine in LocalSpeechEngine.allCases {
-            let state = await model.modelAvailability(for: engine, localeIdentifier: locale)
-            guard !Task.isCancelled, queryGeneration == generation, model.localeIdentifier == locale else { return }
-            inventory[engine] = state
+        let results = await withTaskGroup(of: (LocalSpeechEngine, SpeechAvailability).self) { group in
+            for engine in LocalSpeechEngine.allCases {
+                group.addTask {
+                    let state = await model.modelAvailability(for: engine, localeIdentifier: locale)
+                    return (engine, state)
+                }
+            }
+            var collected: [LocalSpeechEngine: SpeechAvailability] = [:]
+            for await (engine, state) in group {
+                collected[engine] = state
+            }
+            return collected
         }
+        guard !Task.isCancelled, queryGeneration == generation, model.localeIdentifier == locale else { return }
+        inventory = results
     }
 }
 

@@ -26,22 +26,34 @@ public actor QwenSpeechRecognizer {
 
     public func prepare(
         modelDirectory: URL,
-        verify: (@Sendable () async throws -> URL)? = nil
+        verify: (@Sendable () async throws -> URL)? = nil,
+        verifyLoaded: (@Sendable () async throws -> URL)? = nil
     ) async throws {
         try Task.checkCancellation()
         cancelIdleTrim()
         var prepared = false
         defer { if !prepared { scheduleIdleTrim() } }
         guard modelDirectory.isFileURL else { throw QwenRecognitionError.invalidConfiguration }
-        if let verify {
-            let verified = try await verify()
+        let isAlreadyLoaded = loadedDirectory == modelDirectory && model != nil
+        let validator = isAlreadyLoaded ? (verifyLoaded ?? verify) : verify
+        if let validator {
+            let verified: URL
+            do {
+                verified = try await validator()
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                if isAlreadyLoaded { releaseLoadedModel() }
+                throw error
+            }
             try Task.checkCancellation()
             guard verified.isFileURL,
                   verified.standardizedFileURL == modelDirectory.standardizedFileURL else {
+                if isAlreadyLoaded { releaseLoadedModel() }
                 throw QwenRecognitionError.invalidConfiguration
             }
         }
-        if loadedDirectory == modelDirectory, model != nil {
+        if isAlreadyLoaded {
             prepared = true
             return
         }
@@ -94,13 +106,13 @@ public actor QwenSpeechRecognizer {
     /// Recognizes one complete audio prefix for replaceable, read-only preview.
     /// Silence may have no hypothesis; all other final-path safeguards remain.
     public func transcribePreview(
-        samples: [Float], modelDirectory: URL, language: String, context: String
+        samples: [Float], modelDirectory: URL, language: String?, context: String
     ) async throws -> String? {
         defer { scheduleIdleTrim() }
         do {
             return try await decode(
                 samples: samples, modelDirectory: modelDirectory, language: language, context: context
-            )
+            ).text
         } catch let failure as QwenTranscriptionFailure
             where failure.reason == .emptyTranscript || failure.reason == .noSpeech {
             return nil
@@ -108,36 +120,42 @@ public actor QwenSpeechRecognizer {
     }
 
     public func transcribe(
-        samples: [Float], modelDirectory: URL, language: String, context: String
+        samples: [Float], modelDirectory: URL, language: String?, context: String
     ) async throws -> String {
+        try await transcribeWithLocale(
+            samples: samples, modelDirectory: modelDirectory, language: language, context: context
+        ).text
+    }
+
+    public func transcribeWithLocale(
+        samples: [Float], modelDirectory: URL, language: String?, context: String
+    ) async throws -> (text: String, detectedLocale: String?) {
         defer { scheduleIdleTrim() }
         return try await decode(samples: samples, modelDirectory: modelDirectory, language: language, context: context)
     }
 
     public func transcribeContinuous(
-        samples: [Float], modelDirectory: URL, language: String
+        samples: [Float], modelDirectory: URL, language: String?, context: String = ""
     ) async throws -> String? {
         defer { scheduleIdleTrim() }
         do {
             return try await decode(
                 samples: samples, modelDirectory: modelDirectory, language: language,
-                context: "", allowsQuietSpeechBoost: false
-            )
+                context: context, allowsQuietSpeechBoost: false
+            ).text
         } catch let failure as QwenTranscriptionFailure where failure.reason == .noSpeech {
             return nil
         }
     }
 
     private func decode(
-        samples: [Float], modelDirectory: URL, language: String, context: String,
+        samples: [Float], modelDirectory: URL, language: String?, context: String,
         allowsQuietSpeechBoost: Bool = true
-    ) async throws -> String {
+    ) async throws -> (text: String, detectedLocale: String?) {
         try Task.checkCancellation()
         cancelIdleTrim()
-        var input = QwenAudioBuffer()
-        try input.append(samples)
-        _ = try input.finish()
-        guard ["Chinese", "English"].contains(language) else {
+        try QwenAudioBuffer.validate(samples)
+        if let language, !["Chinese", "English"].contains(language) {
             throw QwenRecognitionError.unsupportedLanguage
         }
         guard context.utf8.count <= VocabularyContextBudget.qwenMaximumBytes,
@@ -156,36 +174,50 @@ public actor QwenSpeechRecognizer {
             throw QwenRecognitionError.invalidConfiguration
         }
 
-        var tokens = try QwenTokenBuffer()
+        var tokens = try QwenTokenBuffer(
+            maximumTokens: QwenTokenBuffer.maximumTokens(forSampleCount: samples.count)
+        )
         do {
             return try withError {
-                let audio = MLXArray(samples)
+                let rawAudio = MLXArray(samples)
+                let minSamples = QwenAudioBuffer.sampleRate
+                let audio = samples.count < minSamples
+                    ? MLX.padded(rawAudio, widths: [IntOrPair((0, minSamples - samples.count))])
+                    : rawAudio
                 let (features, mask, audioTokenCount) = model.preprocessAudio(audio)
                 try Task.checkCancellation()
                 let prompt = model.buildPrompt(
                     numAudioTokens: audioTokenCount, context: context, language: language
                 )
                 let cache = model.makeCache()
-                var logits = model(
-                    inputIds: prompt, inputFeatures: features,
-                    featureAttentionMask: mask, cache: cache
-                )
+                var nextToken: MLXArray = {
+                    let prefillLogits = model(
+                        inputIds: prompt, inputFeatures: features,
+                        featureAttentionMask: mask, cache: cache
+                    )
+                    return prefillLogits[0..., -1, 0...].argMax(axis: -1)
+                }()
+                asyncEval(nextToken)
                 while true {
                     try Task.checkCancellation()
-                    let next = logits[0..., -1, 0...].argMax(axis: -1).item(Int.self)
+                    let next = nextToken.item(Int.self)
                     if try tokens.consume(next) { break }
                     let token = MLXArray([Int32(next)]).expandedDimensions(axis: 0)
-                    logits = model(inputIds: token, cache: cache)
+                    let stepLogits = model(inputIds: token, cache: cache)
+                    nextToken = stepLogits[0..., -1, 0...].argMax(axis: -1)
+                    asyncEval(nextToken)
                 }
                 try Task.checkCancellation()
-                let text = tokenizer.decode(tokens: try tokens.finish())
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !text.isEmpty else { throw QwenRecognitionError.emptyTranscript }
-                return text
+                let parsed = QwenLanguageOutput.parse(
+                    tokenizer.decode(tokens: try tokens.finish()), forcedLanguage: language
+                )
+                guard !parsed.text.isEmpty else { throw QwenRecognitionError.emptyTranscript }
+                return parsed
             }
         } catch let reason as QwenRecognitionError {
-            let draft = tokenizer.decode(tokens: tokens.tokens)
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let draft = QwenLanguageOutput.parse(
+                tokenizer.decode(tokens: tokens.tokens), forcedLanguage: language
+            ).text
             throw QwenTranscriptionFailure(reason: reason, draft: draft.isEmpty ? nil : draft)
         }
     }

@@ -43,13 +43,18 @@ struct DictationView: View {
                             .font(.callout)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
+                        if model.review != nil,
+                           model.hasUncopiedReviewEdits || model.hasUnsavedTranscript || model.hasUnsavedPolishedHistory {
+                            Button("Discard previous result", role: .destructive) {
+                                model.discardReview()
+                            }
+                            .disabled(model.isBusy || model.isSavingHistory)
+                            .accessibilityIdentifier("discardPreviousResultMain")
+                        }
                     }
                     if model.isRecording {
-                        AudioWaveformView(
-                            style: model.waveformStyle, presentation: model.waveformPresentation,
-                            level: model.hasAudioLevel ? model.audioLevel : nil, recording: true
-                        )
-                        .frame(maxWidth: 560).frame(height: 96)
+                        RecordingWaveformSection(model: model, showsTimeAxis: true)
+                            .frame(maxWidth: 560).frame(height: 96)
                     } else if model.isBusy || model.isSavingHistory {
                         ProgressView().controlSize(.small)
                     }

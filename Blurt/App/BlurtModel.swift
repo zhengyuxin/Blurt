@@ -20,6 +20,7 @@ final class BlurtModel {
     private(set) var resolvedVocabulary: [ResolvedVocabularyTerm] = []
     private(set) var resolvedVocabularyByKey: [String: ResolvedVocabularyTerm] = [:]
     private(set) var vocabularyContextTerms: [String] = []
+    private(set) var vocabularyContextEntries: [VocabularyContextEntry] = []
     private(set) var latestTranscript: TranscriptRecord?
     private(set) var review: TranscriptReview?
     var showsPolishedResult = true {
@@ -396,11 +397,17 @@ final class BlurtModel {
             meeting.rejectStart("Choose and prepare a local Qwen model in Speech & Models before starting.")
             return
         }
-        let language = localeIdentifier.hasPrefix("zh") ? "Chinese" : "English"
+        let language: String? = localeIdentifier == "auto"
+            ? nil : (localeIdentifier.hasPrefix("zh") ? "Chinese" : "English")
+        let selection = try? engine.vocabularyContextBudget.select(vocabularyContextEntries)
+        let context = selection?.context ?? ""
+        let notice = selection?.isPartial == true
+            ? "Continuous transcription uses conservative speech detection and \(selection!.terms.count) of \(selection!.totalCount) enabled vocabulary terms."
+            : "Continuous transcription uses conservative speech detection with your enabled vocabulary. Speak near the microphone."
         let speech = speech
         meeting.start(
             modelIdentifier: engine.modelIdentifier, locale: localeIdentifier,
-            vocabularyNotice: "Continuous transcription uses original-level speech detection without vocabulary prompts. Speak near the microphone; shortcut dictation keeps its existing vocabulary behavior.",
+            vocabularyNotice: notice,
             prepare: { [weak self] in
                 guard let self, !self.isTesting else { throw CancellationError() }
                 if !OnDeviceSpeechService.microphoneAuthorized {
@@ -409,11 +416,13 @@ final class BlurtModel {
                 guard OnDeviceSpeechService.microphoneAuthorized else { throw SpeechFailure.microphonePermission }
                 try await speech.prepareQwenModel(directory: directory) {
                     try await qwenModelStore.prepareForLoading(qwenModel)
+                } verifyLoaded: {
+                    try await qwenModelStore.verifyLoadedDirectory(qwenModel)
                 }
             },
             transcribe: { chunk in
                 try await speech.transcribeMeetingChunk(
-                    chunk, directory: directory, language: language
+                    chunk, directory: directory, language: language, context: context
                 )
             }
         )
@@ -664,9 +673,15 @@ final class BlurtModel {
         for engine: LocalSpeechEngine, localeIdentifier: String
     ) async -> SpeechAvailability {
         guard let qwenModel = engine.qwenModel else {
+            if localeIdentifier == "auto" {
+                return SpeechAvailability(
+                    localeIdentifier: nil, state: .unsupported,
+                    detail: "Automatic language detection is supported by local Qwen models. Choose Chinese or English for Apple models."
+                )
+            }
             return await OnDeviceSpeechService.inspect(engine: engine, localeIdentifier: localeIdentifier)
         }
-        guard ["zh-CN", "en-US"].contains(localeIdentifier) else {
+        guard ["auto", "zh-CN", "en-US"].contains(localeIdentifier) else {
             return SpeechAvailability(localeIdentifier: nil, state: .unsupported)
         }
         guard let qwenModelStore else {
@@ -704,6 +719,8 @@ final class BlurtModel {
             try Task.checkCancellation()
             try await self.speech.prepareQwenModel(directory: directory) {
                 try await qwenModelStore.prepareForLoading(qwenModel)
+            } verifyLoaded: {
+                try await qwenModelStore.verifyLoadedDirectory(qwenModel)
             }
             try Task.checkCancellation()
             return SpeechAvailability(
@@ -793,7 +810,7 @@ final class BlurtModel {
             postNotice("Finish the current operation before changing language.")
             return
         }
-        guard ["zh-CN", "en-US"].contains(identifier) else {
+        guard ["auto", "zh-CN", "en-US"].contains(identifier) else {
             errorMessage = "Choose a supported language from the list."
             return
         }
@@ -1204,15 +1221,20 @@ final class BlurtModel {
         waveformPresentation.reset()
         let context = engine.supportsVocabulary
             ? vocabularyContextTerms : []
+        let entries = engine.supportsVocabulary ? vocabularyContextEntries : nil
         var modelValidator: (@Sendable () async throws -> URL)?
+        var loadedModelValidator: (@Sendable () async throws -> URL)?
         if let qwenModel = engine.qwenModel, let qwenModelStore {
             modelValidator = { try await qwenModelStore.prepareForLoading(qwenModel) }
+            loadedModelValidator = { try await qwenModelStore.verifyLoadedDirectory(qwenModel) }
         }
         do {
             try speech.start(
                 requestID: id, engine: engine, localeIdentifier: localeIdentifier,
-                canonicalTerms: context, modelDirectory: speechSelection.modelDirectory,
+                canonicalTerms: context, vocabularyEntries: entries,
+                modelDirectory: speechSelection.modelDirectory,
                 modelValidator: modelValidator,
+                loadedModelValidator: loadedModelValidator,
                 // Keep the stability-gate audio instead of discarding it.
                 retainsWarmupAudio: true
             ) { [weak self] event in
@@ -1409,6 +1431,7 @@ final class BlurtModel {
             cloudText.process(
                 id: record.id, text: record.text,
                 preferredLanguage: preferredCloudLanguage,
+                vocabularyHints: cloudVocabularyHints(for: record.text),
                 onCompleted: { [weak self] result in self?.savePolishedHistory(result, requestID: record.id) }
             )
         }
@@ -1521,6 +1544,7 @@ final class BlurtModel {
         }
         do {
             try review.copy()
+            acknowledgeSiblingReviews(afterExporting: review)
             postNotice("Copied explicitly. Switch to your application and paste with Command + V.")
             return self.review === review && !isBusy && review.isCurrentTextCopied
         } catch {
@@ -1535,6 +1559,7 @@ final class BlurtModel {
             return
         }
         review = nil
+        dictationStartFailure = nil
         cloudText.reset()
         clearInsertionTarget()
         latestTranscript = nil
@@ -1587,14 +1612,28 @@ final class BlurtModel {
         cloudText.process(
             id: record.id, text: record.text,
             preferredLanguage: preferredCloudLanguage,
+            vocabularyHints: cloudVocabularyHints(for: record.text),
             onCompleted: { [weak self] result in self?.savePolishedHistory(result, requestID: record.id) }
         )
+    }
+
+    private func cloudVocabularyHints(for text: String) -> String {
+        cloudText.settings.includesVocabulary
+            ? VocabularyContextBudget.cloudHints(from: vocabularyContextEntries, matching: text) : ""
+    }
+
+    private func acknowledgeSiblingReviews(afterExporting exported: TranscriptReview) {
+        for candidate in [review, cloudText.chineseReview, cloudText.englishReview] {
+            guard let candidate, candidate.requestID == exported.requestID, candidate !== exported else { continue }
+            candidate.acknowledgeSiblingExport()
+        }
     }
 
     func copyCloudReview(_ review: TranscriptReview) -> Bool {
         guard !isBusy, isCurrentReview(review) else { return false }
         do {
             try review.copy()
+            acknowledgeSiblingReviews(afterExporting: review)
             postNotice("Copied explicitly. Paste in your application yourself.")
             return review.isCurrentTextCopied
         } catch {
@@ -1648,7 +1687,11 @@ final class BlurtModel {
             editorInsertion.clear()
             showDictationWindow(focus: true)
         }
-        return issued && reviewedInsertion.phase == .pasteRequested && review.isCurrentTextCopied
+        if issued && reviewedInsertion.phase == .pasteRequested && review.isCurrentTextCopied {
+            acknowledgeSiblingReviews(afterExporting: review)
+            return true
+        }
+        return false
     }
 
     private func clearInsertionTarget(
@@ -1721,7 +1764,8 @@ final class BlurtModel {
         let resolved = vocabularyLibrary.resolvedEntries
         resolvedVocabulary = resolved
         resolvedVocabularyByKey = Dictionary(uniqueKeysWithValues: resolved.map { ($0.canonicalKey, $0) })
-        vocabularyContextTerms = resolved.filter(\.isEnabled).map(\.term)
+        vocabularyContextEntries = VocabularyLibrarySnapshot.prioritizedContextEntries(from: resolved)
+        vocabularyContextTerms = vocabularyContextEntries.map(\.term)
     }
 
     private func applyVocabularyLibrary(_ snapshot: VocabularyLibrarySnapshot) {

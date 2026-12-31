@@ -186,6 +186,9 @@ private struct RecognitionSettingsPane: View {
                     Picker("Recognition language", selection: Binding(
                         get: { model.localeIdentifier }, set: { model.setLocale($0) }
                     )) {
+                        if model.engine.qwenModel != nil || model.localeIdentifier == "auto" {
+                            Text("Auto (Chinese / English)").tag("auto")
+                        }
                         Text("Chinese (Simplified)").tag("zh-CN")
                         Text("English (United States)").tag("en-US")
                     }

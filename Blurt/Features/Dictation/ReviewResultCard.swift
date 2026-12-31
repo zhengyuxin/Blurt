@@ -53,20 +53,16 @@ struct ReviewResultCard<Details: View>: View {
                         .padding(16)
                         .frame(width: 340, alignment: .leading)
                 }
-                Menu {
+                if review.hasEdits {
                     Button("Restore original") { review.restoreOriginal() }
-                        .disabled(isBusy || !review.hasEdits)
-                    if let onDismiss {
-                        Button("Dismiss result", role: .destructive, action: onDismiss)
-                            .disabled(isBusy || !canDismiss)
-                    }
-                } label: {
-                    Label("More actions", systemImage: "ellipsis").labelStyle(.iconOnly)
+                        .disabled(isBusy)
+                        .help("Restore recognition original")
                 }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .help("Restore or dismiss")
+                if let onDismiss {
+                    Button("Dismiss result", role: .destructive, action: onDismiss)
+                        .disabled(isBusy || !canDismiss)
+                        .help("Dismiss this result without deleting saved history")
+                }
             }
 
             Text(review.text.isEmpty ? " " : review.text + "\n")

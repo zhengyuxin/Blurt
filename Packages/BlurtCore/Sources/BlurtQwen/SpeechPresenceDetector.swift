@@ -30,6 +30,13 @@ final class SpeechPresenceDetector {
 
     func hasSpeech(inValidatedSamples samples: [Float], allowsQuietSpeechBoost: Bool = true) throws -> Bool {
         try Task.checkCancellation()
+        var peak: Float = 0
+        for sample in samples {
+            let magnitude = abs(sample)
+            if magnitude > peak { peak = magnitude }
+        }
+        // Below ~-86 dBFS even the 64x boost stays under 0.0032 and cannot contain speech.
+        if peak < 5e-5 { return false }
         let audio = MLXArray(samples)
         if try detect(audio, sampleCount: samples.count) { return true }
         guard allowsQuietSpeechBoost else { return false }

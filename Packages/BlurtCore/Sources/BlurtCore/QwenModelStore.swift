@@ -171,16 +171,22 @@ public actor QwenModelStore {
     }
 
     public func prepareForLoading(_ model: QwenModelID) async throws -> URL {
-        let directory = try verifiedDirectory(model)
+        let directory = try verifiedDirectory(model, hashFiles: true)
         try directory.discardGeneratedTokenizer()
         return directory.url
     }
 
-    public func requireInstalledDirectory(_ model: QwenModelID) async throws -> URL {
-        try verifiedDirectory(model).url
+    /// Verifies that an already-loaded model's pinned directory and files remain intact via
+    /// receipt and descriptor fingerprints, re-hashing bytes only when metadata changed.
+    public func verifyLoadedDirectory(_ model: QwenModelID) async throws -> URL {
+        try verifiedDirectory(model, hashFiles: false).url
     }
 
-    private func verifiedDirectory(_ model: QwenModelID) throws -> QwenModelDirectory {
+    public func requireInstalledDirectory(_ model: QwenModelID) async throws -> URL {
+        try verifiedDirectory(model, hashFiles: true).url
+    }
+
+    private func verifiedDirectory(_ model: QwenModelID, hashFiles: Bool) throws -> QwenModelDirectory {
         do {
             try Task.checkCancellation()
             let definition = try definition(for: model)
@@ -188,8 +194,8 @@ public actor QwenModelStore {
                   let directory = try root.child(model.rawValue) else {
                 throw QwenModelStoreError.notInstalled
             }
-            // Receipts accelerate listings, but never replace hashing before a model load.
-            try validate(directory, definition: definition, hashFiles: true)
+            // Receipts accelerate listings and warm re-checks, never replace hashing before a cold load.
+            try validate(directory, definition: definition, hashFiles: hashFiles)
             try Task.checkCancellation()
             try directory.confirmRootStillExists()
             return directory

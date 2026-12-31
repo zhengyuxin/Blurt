@@ -28,6 +28,9 @@ final class MeetingModel {
     @ObservationIgnored private let capture = MeetingCaptureService()
     @ObservationIgnored private var preparation: Task<Void, Never>?
     @ObservationIgnored private var finalization: Task<Void, Never>?
+    @ObservationIgnored private var checkpointTask: Task<Void, Never>?
+    @ObservationIgnored private var lastSavedAt: ContinuousClock.Instant?
+    @ObservationIgnored private var pendingSaveError: (any Error)?
     @ObservationIgnored private var stopRequested = false
 
     init(defaults: UserDefaults? = nil) {
@@ -121,6 +124,10 @@ final class MeetingModel {
         levels = [:]
         stopRequested = false
         recordingNeedsRetry = false
+        checkpointTask?.cancel()
+        checkpointTask = nil
+        lastSavedAt = nil
+        pendingSaveError = nil
         phase = .preparing
         preparation = Task { @MainActor [weak self] in
             guard let self else { return }
@@ -146,13 +153,13 @@ final class MeetingModel {
                         guard let self, self.current != nil else { throw CancellationError() }
                         self.current?.segments.append(segment)
                         self.hasUnsavedText = true
-                        try await self.saveCurrent()
+                        try await self.checkpointCurrent()
                     },
                     onDuplicates: { [weak self] duplicates in
                         guard let self, self.current?.processing != nil else { throw CancellationError() }
                         self.current?.processing?.duplicates.append(contentsOf: duplicates)
                         self.hasUnsavedText = true
-                        try await self.saveCurrent()
+                        try await self.checkpointCurrent()
                     }
                 )
             } catch is CancellationError {
@@ -190,6 +197,9 @@ final class MeetingModel {
     }
 
     private func finish(issue: String?) async {
+        checkpointTask?.cancel()
+        checkpointTask = nil
+        pendingSaveError = nil
         current?.endedAt = Date()
         current?.state = issue == nil ? .completed : .interrupted
         current?.issue = issue
@@ -213,12 +223,46 @@ final class MeetingModel {
         phase = .idle
     }
 
+    private func checkpointCurrent() async throws {
+        if let failure = pendingSaveError {
+            pendingSaveError = nil
+            throw failure
+        }
+        let interval = Duration.milliseconds(1500)
+        if let last = lastSavedAt {
+            let elapsed = ContinuousClock.now - last
+            if elapsed < interval {
+                if checkpointTask == nil {
+                    let remaining = interval - elapsed
+                    checkpointTask = Task { @MainActor [weak self] in
+                        try? await Task.sleep(for: remaining)
+                        guard !Task.isCancelled, let self else { return }
+                        self.checkpointTask = nil
+                        guard self.hasUnsavedText, self.phase == .recording else { return }
+                        do {
+                            try await self.saveCurrent()
+                        } catch {
+                            self.pendingSaveError = error
+                            self.error = "Save meeting checkpoint: \(error.localizedDescription)"
+                            self.stop()
+                        }
+                    }
+                }
+                return
+            }
+        }
+        checkpointTask?.cancel()
+        checkpointTask = nil
+        try await saveCurrent()
+    }
+
     private func saveCurrent() async throws {
         guard let store, let current else { throw CocoaError(.fileNoSuchFile) }
         isSaving = true
         defer { isSaving = false }
         do {
             records = try await store.save(current)
+            lastSavedAt = ContinuousClock.now
             hasUnsavedText = recordingNeedsRetry
         } catch {
             hasUnsavedText = true

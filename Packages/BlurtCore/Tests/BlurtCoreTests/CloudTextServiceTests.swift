@@ -107,6 +107,29 @@ struct CloudTextServiceTests {
         #expect(combined["english"] == "Do not change 12 nodes.")
     }
 
+    @Test func optInVocabularyHintsAreIncludedOnlyWhenProvided() throws {
+        let settings = configured()
+        let plain = try CloudTextService().openAIRequest(input: "hello", settings: settings, key: "test-key")
+        let plainBody = try #require(plain.httpBody)
+        let plainPayload = try #require(JSONSerialization.jsonObject(with: plainBody) as? [String: Any])
+        let plainSystem = try #require((plainPayload["messages"] as? [[String: String]])?.first?["content"])
+        #expect(!plainSystem.contains("Enabled vocabulary and recognition-error clues"))
+
+        let hinted = try CloudTextService().openAIRequest(
+            input: "hello kube net", settings: settings, key: "test-key",
+            vocabularyHints: "Kubernetes (misheard as: kube net)"
+        )
+        let hintedBody = try #require(hinted.httpBody)
+        let hintedPayload = try #require(JSONSerialization.jsonObject(with: hintedBody) as? [String: Any])
+        let hintedSystem = try #require((hintedPayload["messages"] as? [[String: String]])?.first?["content"])
+        #expect(hintedSystem.contains("Kubernetes (misheard as: kube net)"))
+
+        var legacyJSON = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(settings)) as? [String: Any])
+        legacyJSON.removeValue(forKey: "includesVocabulary")
+        let decoded = try JSONDecoder().decode(CloudTextSettings.self, from: JSONSerialization.data(withJSONObject: legacyJSON))
+        #expect(!decoded.includesVocabulary)
+    }
+
     @Test(arguments: ["http://test.openai.azure.com", "https://test.openai.azure.com.evil.example",
                       "https://user:password@test.openai.azure.com", "https://test.openai.azure.com?key=x",
                       "https://test.openai.azure.com:8443", "https://test.openai.azure.com/other"])

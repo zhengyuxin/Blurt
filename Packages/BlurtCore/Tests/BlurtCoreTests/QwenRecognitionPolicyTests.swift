@@ -62,6 +62,44 @@ struct QwenRecognitionPolicyTests {
         }
     }
 
+    @Test func validateMatchesAudioBufferBoundariesWithoutCopying() throws {
+        try QwenAudioBuffer.validate(Array(repeating: 0.1, count: 400))
+        #expect(throws: QwenRecognitionError.audioTooShort) {
+            try QwenAudioBuffer.validate(Array(repeating: 0.1, count: 399))
+        }
+        #expect(throws: QwenRecognitionError.invalidAudio) {
+            try QwenAudioBuffer.validate([0.1, .nan])
+        }
+        #expect(throws: QwenRecognitionError.audioTooLong) {
+            try QwenAudioBuffer.validate(Array(repeating: 0, count: QwenAudioBuffer.maximumSampleCount + 1))
+        }
+    }
+
+    @Test func tokenBudgetScalesWithDurationAndCapsAtFourThousandNinetySix() {
+        #expect(QwenTokenBuffer.maximumTokens(forSampleCount: 0) == 256)
+        #expect(QwenTokenBuffer.maximumTokens(forSampleCount: QwenAudioBuffer.sampleRate * 5) == 256)
+        #expect(QwenTokenBuffer.maximumTokens(forSampleCount: QwenAudioBuffer.sampleRate * 20) == 480)
+        #expect(QwenTokenBuffer.maximumTokens(forSampleCount: QwenAudioBuffer.maximumSampleCount) == 4096)
+    }
+
+    @Test func autoLanguageOutputStripsHeaderAndMapsDetectedLocale() {
+        let zh = QwenLanguageOutput.parse("language Chinese<asr_text>你好 Kubernetes", forcedLanguage: nil)
+        #expect(zh.text == "你好 Kubernetes")
+        #expect(zh.detectedLocale == "zh-CN")
+
+        let en = QwenLanguageOutput.parse("language English<asr_text>Hello world", forcedLanguage: nil)
+        #expect(en.text == "Hello world")
+        #expect(en.detectedLocale == "en-US")
+
+        let incomplete = QwenLanguageOutput.parse("language Chinese", forcedLanguage: nil)
+        #expect(incomplete.text.isEmpty)
+        #expect(incomplete.detectedLocale == nil)
+
+        let forced = QwenLanguageOutput.parse("language Chinese<asr_text>literal", forcedLanguage: "Chinese")
+        #expect(forced.text == "language Chinese<asr_text>literal")
+        #expect(forced.detectedLocale == nil)
+    }
+
     @Test func tokensAreNotFinalWithoutAnEndToken() throws {
         var tokens = try QwenTokenBuffer(maximumTokens: 2)
         let ended = try tokens.consume(123)
