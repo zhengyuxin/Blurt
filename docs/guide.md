@@ -1,6 +1,14 @@
 # Blurt user guide
 
-Detailed behavior of each feature. For a quick overview, see the [README](../README.md).
+More detail on every feature. For a quick overview, see the [README](../README.md).
+
+## Shortcut dictation behavior
+
+- **Auto language mode (Qwen)**: When using Qwen3-ASR 0.6B or 1.7B, choose **Auto (Chinese / English)** in **Settings → Speech & Models** for automatic language detection and mixed-language dictation.
+- **Explicit Discard / Dismiss**: When held edits block a new recording, the **Recording did not start** panel and main Dictation view show **Discard previous result**. Review cards expose explicit **Dismiss result** and **Restore original** buttons directly.
+- **Multi-card review**: Copying or inserting any version (`Original`, `Simplified Chinese`, or `English`) clears the uncopied-edit block on sibling cards from the same dictation until edited again.
+- **Text cleanup**: Dictation automatically collapses spaces between 2+ standalone uppercase ASCII letters (e.g., `A P I` → `API`) and removes a single trailing period (`。` or `.`) while preserving interior punctuation, `?`, `!`, ellipses, and dotted abbreviations (`U.S.A.`).
+- **Recognition aliases**: Personal and pack `recognitionAliases` are supplied as spelling clues within Qwen's 8 KiB vocabulary context budget (after canonical terms). Azure OpenAI polishing has an opt-in **Include vocabulary hints** toggle (off by default).
 
 ## Record + Transcribe
 
@@ -20,10 +28,10 @@ audio-recording permission; it never captures screen pixels. Microphone permissi
 is also required. Permission failure, output-device changes and bounded-queue
 overflow are explicit interruptions, not successful complete transcripts.
 Continuous transcription uses speech detection at the original audio level, with
-no 64x quiet-speech retry and no vocabulary prompt. This conservative policy avoids
-amplifying quiet background noise into prompt-biased transcription; speak near the
-microphone. Ordinary shortcut dictation retains its existing quiet-speech and
-vocabulary behavior. Previously saved records are not automatically rewritten.
+no 64x quiet-speech retry, and passes your enabled vocabulary (including
+recognition-alias clues) when available. Speak near the microphone. Ordinary
+shortcut dictation retains its existing quiet-speech and vocabulary behavior.
+Previously saved records are not automatically rewritten.
 Pauses do not end a continuous session. A Qwen decode that reaches an end token
 but returns neither text nor a partial draft is logged as an empty segment and skipped;
 both sources remain active for subsequent speech, without saving a blank record.
@@ -39,7 +47,9 @@ it remains buffered up to the eight-second cap, or flushes when capture stops.
 This prevents an idle microphone from filling the shared recognition queue with
 half-second segments while system speech is being decoded. No samples are
 discarded by this batching, and resumed speech still uses the short pause boundary.
-Continuous speech is processed in chunks of up to eight seconds, but new sessions
+Continuous speech is processed in chunks of up to eight seconds; when continuous
+speech reaches eight seconds without a pause, the chunker looks for a low-energy
+valley between 6.0 and 7.8 seconds to avoid splitting mid-syllable. New sessions
 no longer display each processing chunk as a separate paragraph. Text updates as
 each batch is recognized; uninterrupted speech extends the same card until a
 detected pause, capture gap or stop. Pause detection carries across the eight-second

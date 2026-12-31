@@ -32,6 +32,13 @@ Run the core package tests before opening a pull request:
 bash scripts/test-core.sh
 ```
 
+Run the app unit tests (`BlurtTests`) with `Cmd+U` in Xcode or:
+
+```sh
+xcodebuild test -project Blurt.xcodeproj -scheme Blurt -only-testing:BlurtTests
+```
+
+Format Swift code according to `.swift-format` (for example with `swift format`).
 Add or update tests for behavior you change. UI layout checks live in
 `scripts/test-settings-layout.sh` and need a signed Debug build.
 

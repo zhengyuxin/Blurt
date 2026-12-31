@@ -62,7 +62,7 @@ faster; 1.7B (about 1.6 GB) is larger and usually more accurate.
 Change **System Settings → Keyboard → Press 🌐 key to** to "Do Nothing", or pick
 another shortcut in Blurt.
 
-More detail on every feature is in the [user guide](docs/guide.md).
+More detail on every feature is in the [user guide](docs/guide.md). Release history is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Build from source
 

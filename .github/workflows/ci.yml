@@ -8,16 +8,61 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   signing-guard:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: bash scripts/check-no-signing-team.sh
+      - run: python3 scripts/tests/test_swiftpm_git.py
 
   core-tests:
     # Needs a runner image with the macOS 26.5 SDK.
     runs-on: macos-26
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: Packages/BlurtCore/.build
+          key: blurtcore-build-${{ runner.os }}-${{ hashFiles('Packages/BlurtCore/Package.resolved') }}
+          restore-keys: |
+            blurtcore-build-${{ runner.os }}-
+      - name: Install Metal toolchain
+        run: xcodebuild -downloadComponent MetalToolchain || echo "Metal toolchain already present or not needed"
       - run: bash scripts/test-core.sh
+
+  app-build-and-test:
+    # Needs a runner image with the macOS 26.5 SDK.
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: build/SourcePackages
+          key: xcode-spm-${{ runner.os }}-${{ hashFiles('Blurt.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: |
+            xcode-spm-${{ runner.os }}-
+      - name: Install Metal toolchain
+        run: xcodebuild -downloadComponent MetalToolchain || echo "Metal toolchain already present or not needed"
+      - name: Resolve packages
+        run: |
+          export PATH="$PWD/scripts/swiftpm-git:$PATH"
+          xcodebuild -resolvePackageDependencies -project Blurt.xcodeproj -scheme Blurt \
+            -clonedSourcePackagesDirPath "$PWD/build/SourcePackages" -onlyUsePackageVersionsFromResolvedFile
+      - name: Build and run BlurtTests (ad-hoc signed)
+        run: |
+          export PATH="$PWD/scripts/swiftpm-git:$PATH"
+          xcodebuild test \
+            -project Blurt.xcodeproj -scheme Blurt -configuration Debug \
+            -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath "$PWD/build/DerivedData" \
+            -clonedSourcePackagesDirPath "$PWD/build/SourcePackages" \
+            -disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile \
+            -only-testing:BlurtTests \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="-" DEVELOPMENT_TEAM=""

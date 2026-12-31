@@ -1,0 +1,11 @@
+# Default owner for all changes
+* @zhengyuxin
+
+# Signing, CI, build tooling, and security-sensitive boundaries
+/Configuration/ @zhengyuxin
+/.github/workflows/ @zhengyuxin
+/scripts/ @zhengyuxin
+/Blurt/Features/Dictation/NativeEditorInsertion.swift @zhengyuxin
+/Packages/BlurtCore/Sources/BlurtCore/QwenModelStore.swift @zhengyuxin
+/Packages/BlurtCore/Sources/BlurtCore/QwenModelFileSystem.swift @zhengyuxin
+/Packages/BlurtCore/Sources/BlurtCore/CloudTextService.swift @zhengyuxin
